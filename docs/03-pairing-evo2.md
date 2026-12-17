@@ -15,7 +15,7 @@ Der io-System-Key und die Node-ID aus deinem Download bleiben dabei, wie sie sin
 
 ## Ablauf
 
-1. An der EVO 2 den **io-homecontrol-Kopplungsmodus** starten – so, wie man die Wärmepumpe mit der Cozytouch-Bridge verbinden würde (siehe Bedienungsanleitung der EVO 2, Abschnitt „Anschlussfähigkeit“/Cozytouch). Das Kopplungsfenster ist nur kurz offen.
+1. An der EVO 2 den Kopplungsmodus starten: **Menü → Einstellungen → Anschlüsse → Verbindung**. Das Kopplungsfenster ist nur kurz offen.
 2. Sofort in HA beim Gerät **Discover & Pair** drücken (einmal pro Versuch).
 3. Log beobachten. Bei Erfolg erscheint ein fertiger Block, etwa so:
 

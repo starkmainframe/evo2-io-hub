@@ -15,7 +15,7 @@ Zum Einrichten von WLAN und HA brauchst du nur das Fallback-AP-Passwort und den 
 
 | # | Schritt | Anleitung |
 |---|---|---|
-| 1 | WLAN einrichten (Fallback-AP / Improv) | [docs/01-wlan.md](docs/01-wlan.md) |
+| 1 | WLAN einrichten: Heltec per USB-C an den PC, https://web.esphome.io → WLAN eintragen (Alternativen: Fallback-AP, Improv BLE) | [docs/01-wlan.md](docs/01-wlan.md) |
 | 2 | In Home Assistant einbinden (ESPHome-Integration, API-Schlüssel) | [docs/02-home-assistant.md](docs/02-home-assistant.md) |
 | 3 | Mit der EVO 2 koppeln (Discover & Pair, ohne Cozytouch-Bridge) | [docs/03-pairing-evo2.md](docs/03-pairing-evo2.md) |
 | 4 | `water_heater`-Block aus dem Log übernehmen + OTA flashen | [docs/04-water-heater-ota.md](docs/04-water-heater-ota.md) |
