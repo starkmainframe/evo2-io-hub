@@ -1,0 +1,5 @@
+secrets.yaml
+**/secrets.yaml
+*.bin
+.node_id
+.esphome/

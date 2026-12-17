@@ -1,0 +1,13 @@
+type: custom:ae-explorer-card
+variant: compact
+# Platzhalter: durch die eigenen Entitäts-IDs ersetzen (Entwicklerwerkzeuge → Zustände, nach "bwwp" filtern).
+# Die IDs entstehen aus Gerätename + Entitätsname, z. B. water_heater.<geraet>_bwwp_warmwasser.
+entity: water_heater.bwwp_io_homecontrol_bwwp_warmwasser
+boost: switch.bwwp_io_homecontrol_bwwp_boost
+energy: sensor.bwwp_io_homecontrol_bwwp_energie
+pump: binary_sensor.bwwp_io_homecontrol_bwwp_warmepumpe_lauft
+rod: binary_sensor.bwwp_io_homecontrol_bwwp_heizstab_lauft
+source: sensor.bwwp_io_homecontrol_bwwp_warmequelle
+# Optionale Luftfühler (erst wenn die DS18B20 angeschlossen sind):
+# intake: sensor.bwwp_io_homecontrol_bwwp_luft_ansaug_temperatur
+# exhaust: sensor.bwwp_io_homecontrol_bwwp_luft_auslass_temperatur
