@@ -1,4 +1,4 @@
-/* Explorer EVO2 • 1.1.0 • eigenständige Lovelace-Karte für BWWP io-homecontrol */
+/* Explorer EVO2 • 1.2.1 • eigenständige Lovelace-Karte für BWWP io-homecontrol */
 (() => {
 "use strict";
 const tag = 'ae-explorer-card';
@@ -144,6 +144,10 @@ footer{padding-top:clamp(16px,4.6cqw,22px);border-top:1px solid var(--border);ga
 .small .air{margin-top:14px;padding-bottom:0;border-bottom:0}
 .issue,.notice{display:block;text-align:center;padding:11px 12px;border-radius:14px;width:100%;background:#482f2a;color:#ffccb5;font-size:13px;margin-top:12px}
 .notice{position:absolute;inset:auto 10px 10px;width:calc(100% - 20px);z-index:3;box-shadow:0 0 14px #0007;background:#223447;color:var(--fg);border:1px solid #627e98}
+/* Compact height (compact_height, nur compact + gesetzt) */
+.small.sized{height:var(--compact-h);display:flex;flex-direction:column;justify-content:center}
+.small.sized{overflow:hidden}
+.small.sized .shell{width:calc(100% / var(--compact-scale,1));transform:scale(var(--compact-scale,1));transform-origin:left center;flex:none}
 /* Dialogs use the browser top layer even inside a HA grid section. */
 dialog{position:fixed;inset:0;margin:auto;background:linear-gradient(145deg,#172636,#0e1723);padding:22px;border-radius:24px;border:1px solid #b5d8ff33;width:min(385px,94vw);max-width:94vw;max-height:90dvh;box-shadow:0 30px 90px #0006;overscroll-behavior:contain}
 dialog::backdrop{background:#030912af;backdrop-filter:blur(6px)}
@@ -194,6 +198,66 @@ details button{display:block;width:100%;margin-bottom:13px}
  .large .body{margin-inline:4%}.left{width:48%}.sources,.adjust{max-width:260px}
  .art{right:1%}.large .shell{max-width:720px;margin:auto}
 }
+
+/* COP occupies space already reserved by the two layouts. */
+.cop{color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.16;display:grid;align-items:baseline}
+.copLabel{font-weight:600;letter-spacing:.07em;color:#bbcede}
+.copPair{display:flex;align-items:baseline;gap:.32em;letter-spacing:-.02em}
+#copNow,.comparison span:first-child b{color:#77f1dd}
+#copNow{font-weight:620;font-size:1.14em}
+#copRef{color:var(--sub);font-weight:490}
+.meter{height:4px;background:#a5c5ee23;border-radius:20px;position:relative;display:block}
+.meter i{display:block;width:var(--cop-fill,0%);max-width:100%;height:100%;border-radius:20px;background:linear-gradient(90deg,#3898ed,#54d7f0 60%,#77f1dd);transition:width .5s ease}
+.meter:after{content:"";position:absolute;height:calc(100% + 6px);width:2px;top:-3px;left:calc(80% - 1px);background:#ffbf7f;border-radius:2px;box-shadow:0 0 5px #ff9a434f}
+.large.has-cop .sources{margin-top:clamp(7px,2.7cqw,17px);gap:0}
+.large.has-cop .adjust{margin-top:clamp(7px,2.6cqw,14px)}
+.large.has-cop .sources button{min-height:clamp(26px,7cqw,34px)}
+.large .cop{grid-template-columns:1fr auto;font-size:var(--subsize);padding:clamp(6px,1.8cqw,11px) 0 4px;max-width:238px;row-gap:7px}
+.large .cop .meter{grid-column:1/-1}
+.large .cop .copLabel{font-size:.87em}
+.mini .cop{justify-items:center;align-content:center;gap:4px;font-size:clamp(11px,3cqw,14px);margin-left:auto}
+.mini .copLabel{font-size:.86em;letter-spacing:.12em}
+.mini .cop .meter{display:none}
+.small.has-cop .mini{gap:clamp(6px,2.2cqw,14px)}
+.small.has-cop .read{margin-inline:auto 1cqw}
+.small.has-cop .name{gap:1.8cqw}
+.copDetail{padding-top:24px}
+.comparison{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.comparison small{display:block;color:var(--sub);font-weight:530;font-size:13px}
+.comparison b{display:block;font-size:clamp(26px,8vw,38px);font-weight:520;letter-spacing:-.045em;margin-top:3px}
+.comparison span:last-child{text-align:right}
+.comparison span:last-child b{color:#ffbf7f}
+.copDetail .meter{height:7px;margin:17px 0}
+#copDiff{font-weight:560}
+#copExplain{color:var(--sub);line-height:1.52;margin:10px 0 22px}
+@container(max-width:379px){
+ .small.has-cop .name .logo{display:none}
+ .small.has-cop .mini .cop{font-size:11px}
+}
+@container(max-width:315px){
+ .large.has-cop .sources{margin-top:5px}
+ .large.has-cop .sources button{min-height:23px}
+ .large .cop{font-size:11px}
+ .small.has-cop .name{font-size:12px}
+ .small.has-cop .mini .cop{font-size:10px}
+ .small.has-cop .mini{gap:4px}
+ .small.has-cop .mini #copNow{font-size:1.08em}
+}
+@container(max-width:279px){
+ .small.has-cop .mini .boost{display:none}
+}
+@container(max-width:220px){
+ .small.has-cop .name{font-size:0}
+ .small.has-cop .name .status{font-size:10px;display:grid;justify-items:center}
+ .small.has-cop .read>span{font-size:21px}
+ .small.has-cop .mini .copPair{gap:.15em}
+ .large .cop{font-size:10px}
+}
+@container(min-width:570px){
+ .large .cop{max-width:260px}
+}
+@media (prefers-reduced-motion:reduce){.meter i{transition:none}}
+
 `;
 const ROLES = {
   entity: ['water_heater','Warmwasser','bwwp_warmwasser'],
@@ -202,6 +266,7 @@ const ROLES = {
   rod: ['binary_sensor','Heizstab','bwwp_heizstab_lauft'],
   source: ['sensor','Wärmequelle','bwwp_warmequelle'],
   energy: ['sensor','Energie','bwwp_energie'],
+  cop: ['sensor','COP'],
   intake: ['sensor','Ansaugluft','bwwp_ansaugtemperatur','bwwp_ansaugluft','bwwp_ansaugluft_temperatur','bwwp_ansaug_temperatur'],
   exhaust: ['sensor','Ausblasluft','bwwp_ausblastemperatur','bwwp_ausblasluft','bwwp_ausblasluft_temperatur','bwwp_ausblas_temperatur','bwwp_ausblasstemperatur','bwwp_ausblass_temperatur']
 };
@@ -213,13 +278,20 @@ function editorForm(){
     intake:'Ansaugluft', exhaust:'Ausblasluft', auto_air:'Leere Felder automatisch zuordnen',
     pump:'Wärmepumpe läuft', rod:'Heizstab läuft', source:'Wärmequelle', energy:'Energie gesamt',
     boost:'Boost', animation:'Animationen', history:'Temperaturverlauf im Schnittbild',
-    read_only:'Nur anzeigen'
+    read_only:'Nur anzeigen',
+    cop:'COP-Sensor',cop_reference:'Referenz A20',show_cop:'COP anzeigen',
+    cop_estimated:'Letzten Lauf als Schätzung (≈) markieren',
+    compact_height:'Höhe der kompakten Kachel'
   };
   const help={
     intake:'Temperatur der angesaugten Luft vor der Wärmepumpe.',
     exhaust:'Temperatur der ausgeblasenen Luft nach der Wärmepumpe.',
     auto_air:'Die Karte sucht passende BWWP-Fühler. Deine Auswahl hat Vorrang.',
-    read_only:'Deaktiviert die direkten Tasten für Sollwert und Boost.'
+    read_only:'Deaktiviert die direkten Tasten für Sollwert und Boost.',
+    cop:'Wähle einen dimensionslosen Sensor für diese Wärmepumpe. Ohne Auswahl bleibt die Anzeige ausgeblendet.',
+    cop_reference:'Vorgabe 3,8 (Hersteller-Referenz A20 nach EN 16147; bei kälterer Ansaugluft niedriger).',
+    cop_estimated:'Das Zeichen ≈ kennzeichnet eine Schätzung aus dem letzten Heizlauf (Speicher-ΔT und Strom).',
+    compact_height:'Nur für die Ansicht „Kompakt“, 48–200 px. Leer = bisherige automatische Höhe (ca. 65–106 px je nach Breite).'
   };
   const pick=name=>({name,required:name==='entity',selector:{entity:{filter:{domain:ROLES[name][0]}}}});
   const toggle=(name,on)=>({name,default:on,selector:{boolean:{}}});
@@ -238,14 +310,21 @@ function editorForm(){
       group('other_entities','Betrieb und Energie','mdi:heat-pump-outline',[
         pick('boost'),pick('pump'),pick('rod'),pick('source'),pick('energy')
       ]),
+      group('efficiency','Effizienz · COP','mdi:gauge',[
+        pick('cop'),toggle('show_cop',true),
+        {name:'cop_reference',default:3.8,selector:{number:{min:0.1,max:20,step:0.01,mode:'box'}}},
+        toggle('cop_estimated',true)
+      ]),
       group('appearance','Anzeige und Bedienung','mdi:tune-variant',[
-        toggle('animation',true),toggle('history',true),toggle('read_only',false)
+        toggle('animation',true),toggle('history',true),toggle('read_only',false),
+        {name:'compact_height',selector:{number:{min:48,max:200,step:2,mode:'slider',unit_of_measurement:'px'}}}
       ])
     ],
     computeLabel:field=>labels[field.name]||field.title,
     computeHelper:field=>help[field.name]
   };
 }
+const COMPACT_HEIGHT_MIN = 48, COMPACT_HEIGHT_MAX = 200;
 const norm = v => String(v ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/([aou])e/g,'$1').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
 const num = v => (typeof v === 'number' || typeof v === 'string' && v.trim()) && Number.isFinite(+v) ? +v : null;
 const available = s => !!s && !!s.state && !['unavailable','unknown'].includes(s.state);
@@ -265,6 +344,7 @@ function resolve(hass, config) {
     const [domain,,...tails] = ROLES[role];
     if (config[role] === false) { reasons[role]='Ausgeblendet'; continue; }
     if (config[role]) { ids[role]=config[role]; continue; }
+    if (role==='cop') {reasons.cop='Nicht ausgewählt'; continue;}
     if ((role==='intake'||role==='exhaust') && config.auto_air===false) {
       reasons[role]='Nicht ausgewählt'; continue;
     }
@@ -310,6 +390,16 @@ function values(hass,ids,config) {
      min!=null && max!=null && min<max && target>=min && target<=max && (a.supported_features==null || !!(a.supported_features&1));
   const energy=online && available(s('energy')) ? num(s('energy').state) : null;
   const energyUnit=s('energy')?.attributes?.unit_of_measurement || 'kWh';
+  const metric=s('cop'), ref=config.cop_reference??3.8;
+  const copUnit=String(metric?.attributes?.unit_of_measurement??'').trim().toLowerCase();
+  const wrongUnit=!['','cop','1','-','–'].includes(copUnit);
+  const rawCop=hass.connected!==false && available(metric) && !wrongUnit ? num(metric.state) : null;
+  const copA=metric?.attributes||{};
+  const cop={show:!!metric && config.show_cop!==false,ref,estimated:config.cop_estimated!==false,
+    actual:rawCop>0 ? rawCop : null,wrongUnit,
+    ende:copA.ende||copA.letzter_gueltiger_zeitpunkt||null,
+    methode:copA.methode||null,deltaT:copA.delta_t_k??null,
+    strom:copA.strom_kwh??null,quality:copA.datenqualitaet||null,reason:copA.grund_verworfen||null};
   const air = ['intake','exhaust'].map(key=>{
     const state=s(key);
     const u=state?.attributes?.unit_of_measurement || unit;
@@ -320,7 +410,7 @@ function values(hass,ids,config) {
   });
   const delta=ids.intake!==ids.exhaust && air[0].v!=null && air[1].v!=null && air[0].u===air[1].u && ['°C','°F'].includes(air[0].u) ?
     fmt(+(air[0].v-air[1].v).toFixed(1))+(air[0].u==='°C'?' K':' °F') : null;
-  return {online,current,target,min,max,pump,rod,boost,status,heating,unit,mode,away,auto,energy,energyUnit,air,delta,canEdit,
+  return {online,current,target,min,max,pump,rod,boost,status,heating,unit,mode,away,auto,energy,energyUnit,air,delta,canEdit,cop,
     canBoost:boost!=null && !config.read_only, modeLabel:away?'Abwesend':modes.get(mode)||mode||'–',
     targetLabel:away?'Abwesend':auto?'Automatik': 'Soll '+fmt(target,1,0)+(target==null?'':'°')};
 }
@@ -365,8 +455,13 @@ const airRow = `<div class="air" hidden>
   <div class="delta" title="Ansaugtemperatur minus Ausblastemperatur"><span>ΔT<strong id="delta"></strong></span></div>
 </div>`;
 const boostBtn = `<button type="button" class="boost" data-go="boost" title="Boost">${icon('rocket')}<span>Boost</span><i></i></button>`;
+const copButton=`<button type="button" class="cop" data-go="cop" hidden>
+  <span class="copLabel">COP</span><span class="copPair"><b id="copNow"></b><span id="copRef"></span></span>
+  <span class="meter" aria-hidden="true"><i></i></span>
+</button>`;
 const compact = `<div class="mini">
   <button class="name" data-go="entity">${logo}<span>Warmwasser<small class="status"><i></i><span id="status"></span></small></span></button>
+  ${copButton}
   <button class="read" data-go="target"><span><span id="current"></span><small id="unit"></small></span><small id="target"></small></button>
   ${boostBtn}</div>${airRow}`;
 const detailed = `<header>
@@ -386,6 +481,7 @@ const detailed = `<header>
    <button data-go="pump">${icon('fan')}Wärmepumpe<strong id="pump"></strong></button>
    <button data-go="rod">${icon('coil')}Heizstab<strong id="rod"></strong></button>
   </div>
+  ${copButton}
  </div>
 </div>
 ${airRow}
@@ -412,7 +508,15 @@ const dialog = `<dialog aria-labelledby="modal-heading">
    <div class="actions"><button data-go="close" autofocus>Abbrechen</button><button class="apply" data-go="apply"></button></div>
   </div>
   <div class="details" hidden></div>
+  <div class="copDetail" hidden>
+    <div class="comparison"><span><small id="copTitle"></small><b id="copValue"></b></span>
+      <span><small>Referenz A20</small><b id="copBenchmark"></b></span></div>
+    <div class="meter" aria-hidden="true"><i></i></div>
+    <strong id="copDiff"></strong><div id="copMeta" style="font-size:12px;color:var(--sub);margin:8px 0 12px;line-height:1.45" hidden></div><p id="copExplain"></p>
+    <button class="openha" data-go="info-cop">COP-Sensor öffnen</button>
+  </div>
 </dialog>`;
+
 
 
 class Explorer extends HTMLElement {
@@ -449,6 +553,19 @@ class Explorer extends HTMLElement {
         throw new Error(`${k} erwartet eine Entitäts-ID aus ${ROLES[k][0]}.`);
     }
     if(!['detail','compact',undefined].includes(config.variant)) throw new Error('variant muss detail oder compact sein.');
+    if(config.cop_reference==null || config.cop_reference==='') delete config.cop_reference;
+    else {
+      const ref=num(String(config.cop_reference).replace(',','.'));
+      if(ref==null || ref<0.1 || ref>20) throw new Error('Der COP-Vergleichswert muss zwischen 0,1 und 20 liegen.');
+      config.cop_reference=ref;
+    }
+    if(config.compact_height==='' || config.compact_height===null) delete config.compact_height;
+    if(config.compact_height!==undefined){
+      const ch=num(config.compact_height);
+      if(ch==null || ch<COMPACT_HEIGHT_MIN || ch>COMPACT_HEIGHT_MAX)
+        throw new Error(`compact_height erwartet eine Höhe in px zwischen ${COMPACT_HEIGHT_MIN} und ${COMPACT_HEIGHT_MAX}.`);
+      config.compact_height=ch;
+    }
     this.epoch++;
     this.cfg={...config};
     this.small=config.variant==='compact';
@@ -468,6 +585,7 @@ class Explorer extends HTMLElement {
       const rect=this.dlg.getBoundingClientRect();
       if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom) this.dlg.close();
     }});
+    this.fitCompact(true);
     this.dlg.addEventListener('close',()=>{if(!this.dlg.open)this.form=null;this.pause();});
     this.$('.plot')?.addEventListener('pointermove',e=>this.inspect(e));
     this.$('.plot')?.addEventListener('pointerleave',()=>this.inspect());
@@ -514,7 +632,7 @@ class Explorer extends HTMLElement {
     this.v=values(h,this.ids,this.cfg);
     this.paint();
     if(this.dlg.open && this.form==='details') this.paintDetails();
-    if(this.dlg.open && this.form!=='details' && this.key()!==this.editKey) {
+    if(this.dlg.open && ['target','boost'].includes(this.form) && this.key()!==this.editKey) {
       this.dlg.close(); this.toast('Status geändert. Bitte erneut prüfen.');
     }
     if(!this.small) {
@@ -528,6 +646,7 @@ class Explorer extends HTMLElement {
     this.root.dataset.state=!v.online?'offline':v.heating?'active':v.status==='Bereit'?'ready':'muted';
     for (const k of ['pump','rod','boost']) this.root.classList.toggle(k+'-on',v[k]===true);
     this.txt('#status',v.status);
+    this.paintCop();
     this.txt('#current',fmt(v.current));
     this.txt('#unit',v.unit);
     this.txt('#target',v.targetLabel);
@@ -568,6 +687,50 @@ class Explorer extends HTMLElement {
     }
     this.$('.delta').hidden=!v.delta;
     this.txt('#delta',v.delta||'');
+    this.fitCompact();
+  }
+  paintCop(){
+    const {show,ref,actual,estimated,wrongUnit,ende,methode,deltaT,strom,quality,reason}=this.v.cop;
+    const btn=this.$('.cop');
+    btn.hidden=!show;
+    this.root.classList.toggle('has-cop',show);
+    if(!show){
+      if(this.form==='cop'&&this.dlg.open)this.dlg.close();
+      return;
+    }
+    const refText=fmt(ref,2,1);
+    const now=actual==null?'–':(estimated?'≈':'')+fmt(actual,2,1);
+    this.txt('#copNow',now);
+    this.txt('#copRef','/ '+refText);
+    this.txt('#copTitle',estimated?'Letzter Lauf ≈':'Letzter Lauf');
+    this.txt('#copValue',now);
+    this.txt('#copBenchmark',refText);
+    btn.title='COP '+(estimated?'Letzter Lauf ≈ ':'Letzter Lauf ')+(actual==null?'nicht verfügbar':fmt(actual,2,1))+' · Referenz A20 '+refText;
+    btn.setAttribute('aria-label',btn.title+' · Details öffnen');
+    // The marker is at 80% of the scale. The final fifth shows values above the reference.
+    this.root.style.setProperty('--cop-fill',(actual==null?0:Math.min(100,80*actual/ref))+'%');
+    const pct=actual==null?null:100*(actual-ref)/ref;
+    this.txt('#copDiff',pct==null?(wrongUnit?'Bitte einen Sensor ohne Einheit wählen.':'Kein aktueller COP verfügbar.')
+      : Math.abs(pct)<0.05?'Auf Höhe der Referenz':fmt(Math.abs(pct),1)+' % '+(pct>0?'über':'unter')+' der Referenz');
+    const metaParts=[];
+    if(ende){try{const d=new Date(ende);if(!isNaN(d))metaParts.push('Stand: '+d.toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+' Uhr');}catch{metaParts.push('Stand: '+ende);}}
+    if(methode)metaParts.push('Methode: '+methode);
+    if(deltaT!=null&&strom!=null)metaParts.push('Lauf: ΔT '+fmt(Number(deltaT),1,1)+' K · Strom '+fmt(Number(strom),2,2)+' kWh');
+    if(quality)metaParts.push('Qualität: '+quality+(reason?' ('+reason+')':''));
+    const metaEl=this.$('#copMeta');
+    if(metaEl){metaEl.hidden=!metaParts.length;metaEl.textContent=metaParts.join(' · ');}
+    this.txt('#copExplain',(estimated?'≈ kennzeichnet eine Schätzung aus dem letzten abgeschlossenen Heizlauf (Speicher-ΔT und Strom). ':'')+
+      'Der COP beschreibt das Verhältnis von gespeicherter Wärme zu eingesetzter elektrischer Energie. Referenz A20 (3,8) gilt für Norm-Prüfbedingungen bei 20 °C Luft; im Winter liegt der Wert deutlich darunter.');
+  }
+  copDetails(){
+    if(!this.v.cop.show)return;
+    this.form='cop';
+    this.dlg.classList.remove('expanded');
+    this.txt('#modal-heading','Effizienz · COP');
+    this.$('.settings').hidden=true;
+    this.$('.details').hidden=true;
+    this.$('.copDetail').hidden=false;
+    this.dlg.showModal();
   }
   info(k){
     if(!this.last[k]) return this.details();
@@ -576,6 +739,7 @@ class Explorer extends HTMLElement {
   }
   details(){
     this.form='details';
+    this.$('.copDetail').hidden=true;
     this.dlg.classList.add('expanded');
     this.txt('#modal-heading','Explorer EVO2');
     this.$('.settings').hidden=true;
@@ -603,7 +767,7 @@ class Explorer extends HTMLElement {
       this.txt('#id-'+k,this.ids[k] ? this.ids[k]+(this.last[k]?'':' · fehlt') : this.reasons[k]);
       this.$('#id-'+k).parentElement.disabled=!this.last[k];
     }
-    this.$('.openha').hidden=!this.last.entity;
+    this.$('.details .openha').hidden=!this.last.entity;
   }
   key(){
     const v=this.v;
@@ -615,6 +779,7 @@ class Explorer extends HTMLElement {
     const boost=type==='boost';
     if(boost?!v.canBoost:!v.canEdit) return this.info('entity');
     this.form=type; this.editKey=this.key();
+    this.$('.copDetail').hidden=true;
     this.dlg.classList.remove('expanded');
     this.$('.settings').hidden=false;
     this.$('.details').hidden=true;
@@ -665,6 +830,7 @@ class Explorer extends HTMLElement {
       case 'dismiss':return this.toast('',0);
       case 'close':return this.dlg.close();
       case 'details':return this.details();
+      case 'cop':return this.copDetails();
       case 'apply':return this.submit();
       case 'inc':case 'dec':return this.step(k==='inc'?1:-1);
       case 'boost':return this.edit(k);
@@ -672,6 +838,53 @@ class Explorer extends HTMLElement {
       case 'pump':case 'rod':return this.info(this.last[k]?k:'source');
       default:return this.info(k);
     }
+  }
+
+  // Compact height (compact_height): smaller than natural -> proportional scaling of the whole
+  // content (transform, layout width compensated). Larger -> natural content, extra space split
+  // evenly as vertical padding. Without compact_height nothing changes; detail is never touched.
+  fitCompact(setup=false){
+    if(setup && !this.fitObserver && typeof ResizeObserver!=='undefined'){
+      this.fitObserver=new ResizeObserver(()=>this.fitCompact());
+      this.fitObserver.observe(this);
+    }
+    const card=this.root;
+    if(!card) return;
+    const shell=this.$('.shell');
+    const clear=()=>{
+      card.classList.remove('sized');
+      card.style.removeProperty('--compact-h');
+      card.style.removeProperty('--compact-scale');
+      for(const k of ['transform','width','padding-top','padding-bottom']) shell.style.removeProperty(k);
+    };
+    const target=this.small ? num(this.cfg?.compact_height) : null;
+    const width=this.clientWidth;
+    if(target==null){
+      if(card.classList.contains('sized')) clear();
+      this.fitKey=null;
+      return;
+    }
+    const airHidden=this.$('.air')?.hidden;
+    const key=[target,width,airHidden,!!this.v?.cop.show].join('|');
+    if(!setup && key===this.fitKey && card.classList.contains('sized')) return;
+    clear();
+    const natural=card.getBoundingClientRect().height;
+    if(!natural || !width){ this.fitKey=null; return; }
+    card.style.setProperty('--compact-h',target+'px');
+    card.style.setProperty('--compact-scale',(target/natural).toFixed(4));
+    card.classList.add('sized');
+    if(target>natural+0.5){
+      // Growing: keep layout and container queries untouched, centre content vertically.
+      shell.style.transform='none';
+      shell.style.width='auto';
+      const extra=target-card.getBoundingClientRect().height;
+      if(extra>0){
+        const cs=getComputedStyle(shell);
+        shell.style.paddingTop=(parseFloat(cs.paddingTop)+extra/2)+'px';
+        shell.style.paddingBottom=(parseFloat(cs.paddingBottom)+extra/2)+'px';
+      }
+    }
+    this.fitKey=key;
   }
 
   resetHistory(){this.series=[];this.points=[];this.next=0;this.loading=false;}
