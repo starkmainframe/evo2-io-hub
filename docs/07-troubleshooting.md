@@ -28,6 +28,13 @@
 - **water_heater & Co.**: Gibt es sie noch gar nicht, fehlt der Block aus Schritt 4. Sind sie „unavailable“, ist der Hub offline (WLAN?) oder die EVO 2 antwortet nicht (Funkreichweite, Kopplung).
 - Nach dem OTA-Update kurz warten, HA verbindet sich neu.
 
+## COP-Sensor bleibt leer / „Received invalid sensor state“
+
+- Nach dem Einbinden der Templates zuerst einen vollständigen Heizlauf abwarten. Ohne gültigen Lauf liefern die COP-Sensoren bewusst keinen Zahlenwert.
+- Im Log `Received invalid sensor state`: Die COP-`state`-Templates müssen `{{ none }}` liefern, niemals die Zeichenkette `unavailable`. Die Datei [`homeassistant/cop-beispiel-templates.yaml`](../homeassistant/cop-beispiel-templates.yaml) ist darauf ausgelegt.
+- Lauf verworfen trotz WC-Spülung: prüfen, ob noch eine ältere Vorlage jeden Wasserzähler-Impuls wertet. Aktuell zählt ein Temperaturabfall von mindestens 0,5 K.
+- Entitäts-IDs in der YAML müssen zu den eigenen Sensoren passen.
+
 ## OTA schlägt fehl
 
 - IP prüfen, OTA-Passwort aus `secrets.yaml`.

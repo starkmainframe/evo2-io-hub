@@ -18,3 +18,5 @@ Danach gibt es u. a. diese Entitäten:
 Das Display zeigt „API: connected“, sobald HA verbunden ist.
 
 Optional: **ESPHome Device Builder** (Add-on) installieren, wenn du die Firmware später selbst anpassen willst. Dann `firmware/bwwp-evo2-torge.yaml`, `firmware/4_heat_pump_invaders.png` und deine `secrets.yaml` in den ESPHome-Ordner legen.
+
+Optional danach: COP-Template-Sensoren aus [`homeassistant/cop-beispiel-templates.yaml`](../homeassistant/cop-beispiel-templates.yaml) einbinden, siehe [docs/08-cop-template-sensoren.md](08-cop-template-sensoren.md).

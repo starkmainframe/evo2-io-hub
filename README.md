@@ -22,6 +22,7 @@ Zum Einrichten von WLAN und HA brauchst du nur das Fallback-AP-Passwort und den 
 | 5 | Dashboard-Kacheln „Explorer EVO2“ | [docs/05-dashboard-kacheln.md](docs/05-dashboard-kacheln.md) |
 | 6 | Optional: DS18B20-Temperaturfühler | [docs/06-temperaturfuehler.md](docs/06-temperaturfuehler.md) |
 | 7 | Fehlersuche | [docs/07-troubleshooting.md](docs/07-troubleshooting.md) |
+| 8 | Optional: COP-Schätzung je Heizlauf | [docs/08-cop-template-sensoren.md](docs/08-cop-template-sensoren.md) |
 
 ## Inhalt
 
@@ -29,7 +30,15 @@ Zum Einrichten von WLAN und HA brauchst du nur das Fallback-AP-Passwort und den 
 - `firmware/bwwp-evo2-hub.yaml` – gleiche Konfiguration mit generischem Gerätenamen und Platzhalter-Node-ID.
 - `firmware/secrets.example.yaml` – Platzhalter für die secrets.
 - `firmware/4_heat_pump_invaders.png` – Bootscreen (128×64, 1-bit), muss beim Kompilieren neben der YAML liegen.
-- `dashboard/` – Kartenmodul `ae-explorer-card.js` (Explorer EVO2 1.1.0) und Karten-YAML für beide Varianten.
+- `dashboard/` – Kartenmodul `ae-explorer-card.js` (Explorer EVO2 1.2.1) und Karten-YAML für beide Varianten.
+- `homeassistant/cop-beispiel-templates.yaml` – trigger-basierte COP-Template-Sensoren mit Platzhalter-Entitäten.
+- [`CHANGELOG.md`](CHANGELOG.md) – Versionsstand von Karte, COP-Sensoren und Doku.
+
+## COP je Heizlauf
+
+Die Beispiel-Sensoren schätzen den COP aus Speicher-ΔT und Strom. Voreingestellt ist **270 l** (`0.31395 kWh/K`); für **200 l** gilt `0.23256 kWh/K`. Optional lassen sich ein externer Steckdosen-kWh-Zähler und ein Hauptwasserzähler einbinden.
+
+Eine Warmwasserentnahme gilt erst bei einem Temperaturabfall von **mindestens 0,5 K** unter die bisherige Höchsttemperatur des Laufs. Impulse am Hauptwasserzähler allein (etwa eine WC-Spülung mit 10–20 l Kaltwasser) verwerfen den Lauf nicht. Details: [docs/08-cop-template-sensoren.md](docs/08-cop-template-sensoren.md).
 
 Vorkompilierte Firmware-Binaries sind bewusst **nicht** enthalten, weil sie die einkompilierten Schlüssel enthalten.
 

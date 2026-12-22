@@ -1,0 +1,409 @@
+# BWWP COP – trigger-basierte Template-Sensoren (Beispiel, anonymisiert)
+#
+# Einbindung z. B. als Package:
+#   homeassistant:
+#     packages:
+#       bwwp_cop: !include homeassistant/cop-beispiel-templates.yaml
+# oder den `template:`-Block nach configuration.yaml übernehmen und Template-Entitäten neu laden.
+#
+# Alle Entitäts-IDs sind Platzhalter. Unter Entwicklerwerkzeuge → Zustände die eigenen IDs eintragen.
+# Optional: Temperatur-Fallback, externer kWh-Zähler (Steckdose), Hauptwasserzähler.
+# Leere optionale IDs (`""`) werden ignoriert.
+#
+# Speicherkennzahl (Wasser, 4,186 kJ/(kg·K)):
+#   270 l → 0.31395 kWh/K
+#   200 l → 0.23256 kWh/K
+# Unten ist 270 l voreingestellt. Bei 200 l `kwh_pro_k` auf 0.23256 setzen.
+#
+# Zapfung: Ein Lauf gilt nur dann als Warmwasserentnahme, wenn die Speichertemperatur
+# während des Heizens um mindestens 0,5 K unter den bisherigen Höchstwert fällt.
+# Impulse am Hauptwasserzähler allein (z. B. WC-Spülung, +10–20 l Kaltwasser) verwerfen den Lauf nicht.
+
+template:
+  - triggers:
+      - trigger: homeassistant
+        event: start
+      - trigger: state
+        entity_id:
+          - binary_sensor.bwwp_io_homecontrol_bwwp_warmepumpe_lauft
+          - binary_sensor.bwwp_io_homecontrol_bwwp_heizstab_lauft
+      - trigger: state
+        entity_id: water_heater.bwwp_io_homecontrol_bwwp_warmwasser
+      # Optionalen Fallback-Temperatursensor hier eintragen, falls genutzt:
+      # - trigger: state
+      #   entity_id: sensor.bwwp_warmwasser_temperatur
+      # Optionalen Wasserzähler hier eintragen, falls genutzt:
+      # - trigger: state
+      #   entity_id: sensor.wasserzaehler
+    variables:
+      pump_entity: binary_sensor.bwwp_io_homecontrol_bwwp_warmepumpe_lauft
+      rod_entity: binary_sensor.bwwp_io_homecontrol_bwwp_heizstab_lauft
+      water_heater_entity: water_heater.bwwp_io_homecontrol_bwwp_warmwasser
+      # Optional: Fallback, wenn current_temperature fehlt. Sonst "" lassen.
+      temp_fallback_entity: ""
+      # Optional: externer kWh-Zähler. Sonst "" → Sensor BWWP Energie.
+      steckdose_kwh_entity: ""
+      energie_entity: sensor.bwwp_io_homecontrol_bwwp_energie
+      # Optional: Hauptwasserzähler in Liter oder m³. Sonst "" lassen.
+      wasserzaehler_entity: ""
+      kwh_pro_k: 0.31395
+      drop_threshold_k: 0.5
+    sensor:
+      - name: BWWP COP Lauf-Tracker
+        unique_id: bwwp_cop_lauf_tracker
+        default_entity_id: sensor.bwwp_cop_lauf_tracker
+        icon: mdi:heat-pump-outline
+        state: >
+          {% set heating = is_state(pump_entity, 'on') or is_state(rod_entity, 'on') %}
+          {% if heating %}
+            running
+          {% elif this.state == 'running' %}
+            idle
+          {% elif this.state in ['idle', 'running'] %}
+            {{ this.state }}
+          {% else %}
+            idle
+          {% endif %}
+        attributes:
+          start_zeit: >
+            {% set heating = is_state(pump_entity, 'on') or is_state(rod_entity, 'on') %}
+            {% if heating and this.state != 'running' %}
+              {{ now().isoformat() }}
+            {% else %}
+              {{ this.attributes.start_zeit }}
+            {% endif %}
+          start_temp: >
+            {% set heating = is_state(pump_entity, 'on') or is_state(rod_entity, 'on') %}
+            {% set t_attr = state_attr(water_heater_entity, 'current_temperature') %}
+            {% set temp_now = t_attr | float(none) if t_attr is number
+                  else (states(temp_fallback_entity) | float(none) if temp_fallback_entity else none) %}
+            {% if heating and this.state != 'running' %}
+              {{ temp_now }}
+            {% else %}
+              {{ this.attributes.start_temp }}
+            {% endif %}
+          peak_temp: >
+            {% set heating = is_state(pump_entity, 'on') or is_state(rod_entity, 'on') %}
+            {% set t_attr = state_attr(water_heater_entity, 'current_temperature') %}
+            {% set temp_now = t_attr | float(none) if t_attr is number
+                  else (states(temp_fallback_entity) | float(none) if temp_fallback_entity else none) %}
+            {% if heating and this.state != 'running' %}
+              {{ temp_now }}
+            {% elif this.state == 'running' and temp_now is number %}
+              {% set peak = this.attributes.peak_temp | float(temp_now) %}
+              {{ [peak, temp_now] | max }}
+            {% else %}
+              {{ this.attributes.peak_temp }}
+            {% endif %}
+          max_drop_k: >
+            {% set heating = is_state(pump_entity, 'on') or is_state(rod_entity, 'on') %}
+            {% set t_attr = state_attr(water_heater_entity, 'current_temperature') %}
+            {% set temp_now = t_attr | float(none) if t_attr is number
+                  else (states(temp_fallback_entity) | float(none) if temp_fallback_entity else none) %}
+            {% if heating and this.state != 'running' %}
+              0.0
+            {% elif this.state == 'running' and temp_now is number %}
+              {% set peak_prev = this.attributes.peak_temp | float(temp_now) %}
+              {% set peak = [peak_prev, temp_now] | max %}
+              {% set drop = (peak - temp_now) | round(2) %}
+              {% set prev_drop = this.attributes.max_drop_k | float(0) %}
+              {{ [prev_drop, drop] | max | round(2) }}
+            {% else %}
+              {{ this.attributes.max_drop_k | float(0) }}
+            {% endif %}
+          temp_drop_detected: >
+            {% set heating = is_state(pump_entity, 'on') or is_state(rod_entity, 'on') %}
+            {% set t_attr = state_attr(water_heater_entity, 'current_temperature') %}
+            {% set temp_now = t_attr | float(none) if t_attr is number
+                  else (states(temp_fallback_entity) | float(none) if temp_fallback_entity else none) %}
+            {% if heating and this.state != 'running' %}
+              false
+            {% elif this.state == 'running' and temp_now is number %}
+              {% set peak_prev = this.attributes.peak_temp | float(temp_now) %}
+              {% set peak = [peak_prev, temp_now] | max %}
+              {% set drop = (peak - temp_now) | round(2) %}
+              {% set prev_drop = this.attributes.max_drop_k | float(0) %}
+              {% set max_drop = [prev_drop, drop] | max %}
+              {{ max_drop >= drop_threshold_k }}
+            {% else %}
+              {{ this.attributes.temp_drop_detected | default(false) }}
+            {% endif %}
+          start_energie_kwh: >
+            {% set heating = is_state(pump_entity, 'on') or is_state(rod_entity, 'on') %}
+            {% set src = steckdose_kwh_entity if steckdose_kwh_entity and states(steckdose_kwh_entity) | is_number else energie_entity %}
+            {% set raw = states(src) | float(none) %}
+            {% set unit = state_attr(src, 'unit_of_measurement') | string | lower %}
+            {% set energy_now = (raw / 1000) if raw is number and unit in ['wh', 'wattstunden'] else raw %}
+            {% if heating and this.state != 'running' %}
+              {{ energy_now }}
+            {% else %}
+              {{ this.attributes.start_energie_kwh }}
+            {% endif %}
+          energie_quelle: >
+            {% set heating = is_state(pump_entity, 'on') or is_state(rod_entity, 'on') %}
+            {% if heating and this.state != 'running' %}
+              {{ 'steckdose' if steckdose_kwh_entity and states(steckdose_kwh_entity) | is_number else 'bwwp_energie' }}
+            {% else %}
+              {{ this.attributes.energie_quelle }}
+            {% endif %}
+          start_wasser_l: >
+            {% set heating = is_state(pump_entity, 'on') or is_state(rod_entity, 'on') %}
+            {% set wm_ok = wasserzaehler_entity and states(wasserzaehler_entity) | is_number %}
+            {% set raw = states(wasserzaehler_entity) | float(none) if wm_ok else none %}
+            {% set unit = state_attr(wasserzaehler_entity, 'unit_of_measurement') | string | lower if wm_ok else '' %}
+            {% set wasser_now = (raw * 1000) if raw is number and unit in ['m³', 'm3'] else raw %}
+            {% if heating and this.state != 'running' %}
+              {{ wasser_now if wasser_now is number else 0 }}
+            {% else %}
+              {{ this.attributes.start_wasser_l | float(0) }}
+            {% endif %}
+          wasser_delta_l: >
+            {% set heating = is_state(pump_entity, 'on') or is_state(rod_entity, 'on') %}
+            {% set wm_ok = wasserzaehler_entity and states(wasserzaehler_entity) | is_number %}
+            {% set raw = states(wasserzaehler_entity) | float(none) if wm_ok else none %}
+            {% set unit = state_attr(wasserzaehler_entity, 'unit_of_measurement') | string | lower if wm_ok else '' %}
+            {% set wasser_now = (raw * 1000) if raw is number and unit in ['m³', 'm3'] else raw %}
+            {% if heating and this.state != 'running' %}
+              0
+            {% elif this.state == 'running' and wasser_now is number %}
+              {% set start_w = this.attributes.start_wasser_l | float(wasser_now) %}
+              {{ [0, (wasser_now - start_w)] | max | round(1) }}
+            {% else %}
+              {{ this.attributes.wasser_delta_l | float(0) }}
+            {% endif %}
+          end_temp: >
+            {% set heating = is_state(pump_entity, 'on') or is_state(rod_entity, 'on') %}
+            {% set t_attr = state_attr(water_heater_entity, 'current_temperature') %}
+            {% set temp_now = t_attr | float(none) if t_attr is number
+                  else (states(temp_fallback_entity) | float(none) if temp_fallback_entity else none) %}
+            {% if this.state == 'running' and not heating %}
+              {{ temp_now }}
+            {% else %}
+              {{ this.attributes.end_temp }}
+            {% endif %}
+          end_energie_kwh: >
+            {% set heating = is_state(pump_entity, 'on') or is_state(rod_entity, 'on') %}
+            {% set src = steckdose_kwh_entity if steckdose_kwh_entity and states(steckdose_kwh_entity) | is_number else energie_entity %}
+            {% set raw = states(src) | float(none) %}
+            {% set unit = state_attr(src, 'unit_of_measurement') | string | lower %}
+            {% set energy_now = (raw / 1000) if raw is number and unit in ['wh', 'wattstunden'] else raw %}
+            {% if this.state == 'running' and not heating %}
+              {{ energy_now }}
+            {% else %}
+              {{ this.attributes.end_energie_kwh }}
+            {% endif %}
+          ende_zeit: >
+            {% set heating = is_state(pump_entity, 'on') or is_state(rod_entity, 'on') %}
+            {% if this.state == 'running' and not heating %}
+              {{ now().isoformat() }}
+            {% else %}
+              {{ this.attributes.ende_zeit }}
+            {% endif %}
+          delta_t_k: >
+            {% set heating = is_state(pump_entity, 'on') or is_state(rod_entity, 'on') %}
+            {% set t_attr = state_attr(water_heater_entity, 'current_temperature') %}
+            {% set temp_now = t_attr | float(none) if t_attr is number
+                  else (states(temp_fallback_entity) | float(none) if temp_fallback_entity else none) %}
+            {% set start_t = this.attributes.start_temp | float(none) %}
+            {% if this.state == 'running' and not heating and temp_now is number and start_t is number %}
+              {{ (temp_now - start_t) | round(2) }}
+            {% else %}
+              {{ this.attributes.delta_t_k }}
+            {% endif %}
+          strom_kwh: >
+            {% set heating = is_state(pump_entity, 'on') or is_state(rod_entity, 'on') %}
+            {% set src = steckdose_kwh_entity if steckdose_kwh_entity and states(steckdose_kwh_entity) | is_number else energie_entity %}
+            {% set raw = states(src) | float(none) %}
+            {% set unit = state_attr(src, 'unit_of_measurement') | string | lower %}
+            {% set energy_now = (raw / 1000) if raw is number and unit in ['wh', 'wattstunden'] else raw %}
+            {% set start_e = this.attributes.start_energie_kwh | float(none) %}
+            {% if this.state == 'running' and not heating and energy_now is number and start_e is number %}
+              {{ [0, (energy_now - start_e)] | max | round(3) }}
+            {% else %}
+              {{ this.attributes.strom_kwh }}
+            {% endif %}
+          kwh_pro_k: "{{ kwh_pro_k }}"
+          speicher_hinweis: "270 l = 0.31395 kWh/K, 200 l = 0.23256 kWh/K"
+
+  - triggers:
+      - trigger: state
+        entity_id: sensor.bwwp_cop_lauf_tracker
+        from: running
+        to: idle
+    variables:
+      tracker_id: sensor.bwwp_cop_lauf_tracker
+      kwh_pro_k: 0.31395
+      drop_threshold_k: 0.5
+      min_strom_kwh: 0.05
+    sensor:
+      - name: BWWP COP letzter Heizlauf
+        unique_id: bwwp_cop_letzter_heizlauf
+        default_entity_id: sensor.bwwp_cop_letzter_heizlauf
+        unit_of_measurement: COP
+        state_class: measurement
+        icon: mdi:gauge
+        state: >
+          {% set start_t = state_attr(tracker_id, 'start_temp') | float(none) %}
+          {% set end_t = state_attr(tracker_id, 'end_temp') | float(none) %}
+          {% set delta_t = state_attr(tracker_id, 'delta_t_k') | float(none) %}
+          {% set strom = state_attr(tracker_id, 'strom_kwh') | float(none) %}
+          {% set max_drop = state_attr(tracker_id, 'max_drop_k') | float(0) %}
+          {% set drop = state_attr(tracker_id, 'temp_drop_detected') in [true, 'true', 'True'] or max_drop >= drop_threshold_k %}
+          {% if start_t is not number or end_t is not number or delta_t is not number or strom is not number %}
+            {{ none }}
+          {% elif drop or delta_t <= 0 or strom < min_strom_kwh %}
+            {{ none }}
+          {% else %}
+            {{ ((delta_t * kwh_pro_k) / strom) | round(2) }}
+          {% endif %}
+        attributes:
+          methode: "Speicher-ΔT / Strom"
+          ende: "{{ state_attr(tracker_id, 'ende_zeit') }}"
+          start: "{{ state_attr(tracker_id, 'start_zeit') }}"
+          start_temp: "{{ state_attr(tracker_id, 'start_temp') }}"
+          end_temp: "{{ state_attr(tracker_id, 'end_temp') }}"
+          peak_temp: "{{ state_attr(tracker_id, 'peak_temp') }}"
+          delta_t_k: "{{ state_attr(tracker_id, 'delta_t_k') }}"
+          strom_kwh: "{{ state_attr(tracker_id, 'strom_kwh') }}"
+          kwh_pro_k: "{{ kwh_pro_k }}"
+          wasser_delta_l: "{{ state_attr(tracker_id, 'wasser_delta_l') | float(0) }}"
+          max_drop_k: "{{ state_attr(tracker_id, 'max_drop_k') | float(0) }}"
+          temp_drop_detected: >
+            {% set max_drop = state_attr(tracker_id, 'max_drop_k') | float(0) %}
+            {{ state_attr(tracker_id, 'temp_drop_detected') in [true, 'true', 'True'] or max_drop >= drop_threshold_k }}
+          energie_quelle: "{{ state_attr(tracker_id, 'energie_quelle') }}"
+          gueltig: >
+            {% set start_t = state_attr(tracker_id, 'start_temp') | float(none) %}
+            {% set end_t = state_attr(tracker_id, 'end_temp') | float(none) %}
+            {% set delta_t = state_attr(tracker_id, 'delta_t_k') | float(none) %}
+            {% set strom = state_attr(tracker_id, 'strom_kwh') | float(none) %}
+            {% set max_drop = state_attr(tracker_id, 'max_drop_k') | float(0) %}
+            {% set drop = state_attr(tracker_id, 'temp_drop_detected') in [true, 'true', 'True'] or max_drop >= drop_threshold_k %}
+            {{ start_t is number and end_t is number and delta_t is number and strom is number
+               and not drop and delta_t > 0 and strom >= min_strom_kwh }}
+          datenqualitaet: >
+            {% set start_t = state_attr(tracker_id, 'start_temp') | float(none) %}
+            {% set end_t = state_attr(tracker_id, 'end_temp') | float(none) %}
+            {% set delta_t = state_attr(tracker_id, 'delta_t_k') | float(none) %}
+            {% set strom = state_attr(tracker_id, 'strom_kwh') | float(none) %}
+            {% set max_drop = state_attr(tracker_id, 'max_drop_k') | float(0) %}
+            {% set wasser = state_attr(tracker_id, 'wasser_delta_l') | float(0) %}
+            {% set drop = state_attr(tracker_id, 'temp_drop_detected') in [true, 'true', 'True'] or max_drop >= drop_threshold_k %}
+            {% if start_t is not number or end_t is not number or delta_t is not number or strom is not number %}
+              verworfen
+            {% elif drop or delta_t <= 0 or strom < min_strom_kwh %}
+              verworfen
+            {% elif wasser > 0 %}
+              ok (kaltwasser/kein Temp-Abfall, +{{ wasser | round(1) }} l)
+            {% else %}
+              ok
+            {% endif %}
+          grund_verworfen: >
+            {% set start_t = state_attr(tracker_id, 'start_temp') | float(none) %}
+            {% set end_t = state_attr(tracker_id, 'end_temp') | float(none) %}
+            {% set delta_t = state_attr(tracker_id, 'delta_t_k') | float(none) %}
+            {% set strom = state_attr(tracker_id, 'strom_kwh') | float(none) %}
+            {% set max_drop = state_attr(tracker_id, 'max_drop_k') | float(0) %}
+            {% set wasser = state_attr(tracker_id, 'wasser_delta_l') | float(0) %}
+            {% set drop = state_attr(tracker_id, 'temp_drop_detected') in [true, 'true', 'True'] or max_drop >= drop_threshold_k %}
+            {% if start_t is not number or end_t is not number or delta_t is not number or strom is not number %}
+              Sensordaten unvollständig
+            {% elif drop and wasser > 0 %}
+              Zapfung erkannt (+{{ wasser | round(1) }} l am Wasserzähler, Temp-Abfall {{ max_drop | round(2) }} K)
+            {% elif drop %}
+              Temperaturabfall während des Laufs ({{ max_drop | round(2) }} K)
+            {% elif delta_t <= 0 %}
+              Kein Temperaturanstieg
+            {% elif strom < min_strom_kwh %}
+              Zu geringer Stromverbrauch
+            {% else %}
+              {{ none }}
+            {% endif %}
+
+  - triggers:
+      - trigger: state
+        entity_id: sensor.bwwp_cop_letzter_heizlauf
+      - trigger: homeassistant
+        event: start
+    sensor:
+      - name: BWWP COP letzter gültiger Heizlauf
+        unique_id: bwwp_cop_letzter_gueltiger_heizlauf
+        default_entity_id: sensor.bwwp_cop_letzter_gueltiger_heizlauf
+        unit_of_measurement: COP
+        state_class: measurement
+        icon: mdi:gauge
+        state: >
+          {% set src = 'sensor.bwwp_cop_letzter_heizlauf' %}
+          {% set gueltig = state_attr(src, 'gueltig') in [true, 'true', 'True'] %}
+          {% set cop = states(src) | float(none) %}
+          {% if gueltig and cop is number %}
+            {{ cop | round(2) }}
+          {% elif this.state | is_number %}
+            {{ this.state | float | round(2) }}
+          {% else %}
+            {{ none }}
+          {% endif %}
+        attributes:
+          methode: >
+            {% set src = 'sensor.bwwp_cop_letzter_heizlauf' %}
+            {% if state_attr(src, 'gueltig') in [true, 'true', 'True'] %}
+              {{ state_attr(src, 'methode') }}
+            {% else %}
+              {{ this.attributes.methode }}
+            {% endif %}
+          ende: >
+            {% set src = 'sensor.bwwp_cop_letzter_heizlauf' %}
+            {% if state_attr(src, 'gueltig') in [true, 'true', 'True'] %}
+              {{ state_attr(src, 'ende') }}
+            {% else %}
+              {{ this.attributes.ende }}
+            {% endif %}
+          letzter_gueltiger_zeitpunkt: >
+            {% set src = 'sensor.bwwp_cop_letzter_heizlauf' %}
+            {% if state_attr(src, 'gueltig') in [true, 'true', 'True'] %}
+              {{ state_attr(src, 'ende') }}
+            {% else %}
+              {{ this.attributes.letzter_gueltiger_zeitpunkt }}
+            {% endif %}
+          delta_t_k: >
+            {% set src = 'sensor.bwwp_cop_letzter_heizlauf' %}
+            {% if state_attr(src, 'gueltig') in [true, 'true', 'True'] %}
+              {{ state_attr(src, 'delta_t_k') }}
+            {% else %}
+              {{ this.attributes.delta_t_k }}
+            {% endif %}
+          strom_kwh: >
+            {% set src = 'sensor.bwwp_cop_letzter_heizlauf' %}
+            {% if state_attr(src, 'gueltig') in [true, 'true', 'True'] %}
+              {{ state_attr(src, 'strom_kwh') }}
+            {% else %}
+              {{ this.attributes.strom_kwh }}
+            {% endif %}
+          wasser_delta_l: >
+            {% set src = 'sensor.bwwp_cop_letzter_heizlauf' %}
+            {% if state_attr(src, 'gueltig') in [true, 'true', 'True'] %}
+              {{ state_attr(src, 'wasser_delta_l') | float(0) }}
+            {% else %}
+              {{ this.attributes.wasser_delta_l | float(0) }}
+            {% endif %}
+          max_drop_k: >
+            {% set src = 'sensor.bwwp_cop_letzter_heizlauf' %}
+            {% if state_attr(src, 'gueltig') in [true, 'true', 'True'] %}
+              {{ state_attr(src, 'max_drop_k') | float(0) }}
+            {% else %}
+              {{ this.attributes.max_drop_k | float(0) }}
+            {% endif %}
+          datenqualitaet: >
+            {% set src = 'sensor.bwwp_cop_letzter_heizlauf' %}
+            {% if state_attr(src, 'gueltig') in [true, 'true', 'True'] %}
+              {{ state_attr(src, 'datenqualitaet') }}
+            {% else %}
+              {{ this.attributes.datenqualitaet }}
+            {% endif %}
+          kwh_pro_k: >
+            {% set src = 'sensor.bwwp_cop_letzter_heizlauf' %}
+            {% if state_attr(src, 'gueltig') in [true, 'true', 'True'] %}
+              {{ state_attr(src, 'kwh_pro_k') }}
+            {% else %}
+              {{ this.attributes.kwh_pro_k }}
+            {% endif %}

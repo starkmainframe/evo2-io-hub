@@ -11,3 +11,5 @@ source: sensor.bwwp_io_homecontrol_bwwp_warmequelle
 # Optionale Luftfühler (erst wenn die DS18B20 angeschlossen sind):
 # intake: sensor.bwwp_io_homecontrol_bwwp_luft_ansaug_temperatur
 # exhaust: sensor.bwwp_io_homecontrol_bwwp_luft_auslass_temperatur
+# Optionaler COP des letzten gültigen Heizlaufs (Karte 1.2.1, siehe docs/08-cop-template-sensoren.md):
+# cop: sensor.bwwp_cop_letzter_gueltiger_heizlauf
